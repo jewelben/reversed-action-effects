@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+type: software
+title: "Code for: Reversed Action Effects in Driving World Models"
+authors:
+  - family-names: Benny
+    given-names: Jewel
+  - family-names: Mishra
+    given-names: Romala
+repository-code: "https://github.com/jewelben/reversed-action-effects"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Reversed Action Effects in Driving World Models"
+  authors:
+    - family-names: Benny
+      given-names: Jewel
+    - family-names: Mishra
+      given-names: Romala
+  year: 2027

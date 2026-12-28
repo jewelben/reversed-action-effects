@@ -1,0 +1,21 @@
+{
+  "lanes_count": 4,
+  "vehicles_count": 50,
+  "vehicles_density": 1.5,
+  "duration": 40,
+  "simulation_frequency": 50,
+  "policy_frequency": 10,
+  "action": {
+    "type": "ContinuousAction",
+    "acceleration_range": [
+      -5,
+      5
+    ],
+    "steering_range": [
+      -0.15,
+      0.15
+    ],
+    "longitudinal": true,
+    "lateral": true
+  }
+}

@@ -1,0 +1,20 @@
+"""Only code belongs in this repository: no data, no images, no trained models, and nothing from the computers it was written on."""
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = [ROOT / f for f in subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()]
+
+
+def test_only_code():
+    allowed = {".py", ".md", ".toml", ".yml", ".cff", ".json"}
+    for file in FILES:
+        assert file.suffix in allowed or file.name in ("LICENSE", "LICENSE-le-wm", ".gitignore"), file
+        assert file.stat().st_size < 40_000, file
+
+
+def test_no_local_paths_or_keys():
+    local = re.compile("/ho" + r"me/\w|/da" + r"ta/\w+_|GPU-" + r"[0-9a-f]{8}|h" + r"f_[A-Za-z0-9]{20}|gh[opsu]" + r"_[A-Za-z0-9]{20}")
+    for file in FILES:
+        assert not local.search(file.read_text()), file

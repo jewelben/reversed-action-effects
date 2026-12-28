@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reversed-action-effects"
+version = "1.0"
+description = "Code of the paper Reversed Action Effects in Driving World Models"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE*"]
+dependencies = [
+    "numpy>=2",
+    "torch>=2.6",
+    "threadpoolctl",
+    "gymnasium>=1",
+    "highway-env @ git+https://github.com/Farama-Foundation/HighwayEnv@f38d8aaee77d2c7d7ca8cb04b2e84141dfc5eb4a",
+    "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect",
+]
+
+[project.optional-dependencies]
+highd = ["pandas"]
+test = ["pytest"]
+
+[tool.setuptools]
+py-modules = []  # "pip install ." installs what the programs need. They are run from this folder
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
