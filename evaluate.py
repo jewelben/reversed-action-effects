@@ -1,19 +1,21 @@
 """Measure the effect of the acceleration on the gap to the car ahead that a model has learned, divided by the true effect.
 
-    python evaluate.py models/noise-both-1.pt --test data/test-1
-    python evaluate.py models/noise-both-*.pt --test data/test-{seed}      # each model with the test states of its seed, then the mean over the seeds
-    python evaluate.py models/noise-both-1.pt --test hub                   # our published test states, those of seed 1
+    python evaluate.py models/latent-noise-both-1.pt --test data/test-1
+    python evaluate.py models/latent-noise-both-*.pt --test data/test-{seed}    # each model with the test states of its seed, then the mean over the seeds
+    python evaluate.py hub:latent-noise-both-1 --test hub                       # our published model on the published test states of its seed
 
 1 is correct, 0 means that the action has no effect, and a negative value means that the effect is reversed. The measurement comes from
-https://github.com/jewelben/driving-action-effect. The result of every model is also written next to it as .json.
+https://github.com/jewelben/DriveEffect. The result of every model is also written to a .json file next to it, or to models/ for a published
+one. Published models are {latent or image}-{expert or noise}-{one, frames or both}-{seed}, with seeds 1 to 5, and 1 to 8 for latent models with one image.
 """
 import argparse
 from pathlib import Path
 
 import torch
-from driving_action_effect import evaluate, evaluate_images, over_seeds, save
-from driving_action_effect.example import LeWorldModel
-from driving_action_effect.image_model import ImageModel
+from driveeffect import evaluate, evaluate_images, load_test, over_seeds, save
+from driveeffect.example import LeWorldModel
+from driveeffect.image_model import ImageModel
+from driveeffect.simulator import data_file
 
 from drives import INPUTS
 
@@ -25,8 +27,19 @@ def only_current(_, given):
     return (actions,)
 
 
-def load_model(file, device):
-    saved = torch.load(file, map_location="cpu", weights_only=True)
+def read(name):
+    """(weights and what they need, file for the result) of a file of the two trainers or of a published model."""
+    if not name.startswith("hub:"):
+        return torch.load(name, map_location="cpu", weights_only=True), Path(name).with_suffix(".json")
+    from safetensors.torch import load_file
+    name = name.removeprefix("hub:")
+    kind, data, inputs, seed = name.split("-")
+    about = {"predicts": {"latent": "latents", "image": "images"}[kind], "inputs": inputs, "seed": int(seed), "data": data}
+    return {"model": load_file(data_file(f"table1/{name}.safetensors")), **about}, Path("models") / f"{name}.json"
+
+
+def load_model(saved, device):
+    """The model, and what is known about it."""
     images, actions = INPUTS[saved["inputs"]]
     model = ImageModel(images, actions) if saved["predicts"] == "images" else LeWorldModel(images)
     model.load_state_dict(saved.pop("model"))
@@ -44,20 +57,23 @@ def load_model(file, device):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("models", type=Path, nargs="+")
-    p.add_argument("--test", required=True, help="folder of simulate.py test or highd.py test, where {seed} stands for the seed of the model, or hub")
+    p.add_argument("models", nargs="+", help="files of the two trainers, or for example hub:latent-noise-both-1 for a published model")
+    p.add_argument("--test", required=True, help="hub for our published test states, or a folder of simulate.py test or highd.py test, where {seed} stands for the seed of the model")
     p.add_argument("--states", type=int, default=300, help="fewer for a quick look")
     p.add_argument("--draws", type=int, default=8, help="generated images per action, for models that generate images")
     a = p.parse_args()
     device, results, kinds = "cuda" if torch.cuda.is_available() else "cpu", [], set()
-    for file in a.models:
-        model, about = load_model(file, device)
-        same = dict(data=None if a.test == "hub" else a.test.format(seed=about["seed"]), states=a.states, progress=False)
+    for name in a.models:
+        saved, out = read(name)
+        model, about = load_model(saved, device)
+        test = load_test(seed=about["seed"]) if a.test == "hub" else load_test(a.test.format(seed=about["seed"]))
+        same = dict(test=test, states=a.states, progress=False)
         found = evaluate_images(model.generate, draws=a.draws, batch=20, **same) if about["predicts"] == "images" else evaluate(model, **same)
-        save(found, file.with_suffix(".json"), **about)
+        out.parent.mkdir(exist_ok=True)
+        save(found, out, **about, test=a.test)
         results.append(found)
         kinds.add((about["predicts"], about["inputs"]))
-        print(file.stem, *(f"  after {steps * 0.5:g} s: {effect}" for steps, effect in found.items()), sep="\n", flush=True)
+        print(out.stem, *(f"  after {steps * 0.5:g} s: {effect}" for steps, effect in found.items()), sep="\n", flush=True)
     if len(results) > 1 and len(kinds) == 1:  # the mean only makes sense for models that differ in the seed
         print("mean over the models", *(f"  after {steps * 0.5:g} s: {effect}" for steps, effect in over_seeds(results).items()), sep="\n")
 

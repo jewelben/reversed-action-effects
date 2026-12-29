@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 STEPS, BATCH = 20_000, 128
+LEVELS = {"0.11": 0.1068791641047344, "0.43": 0.4275166564189376, "0.86": 0.8550333128378752, "2.14": 2.137583282094688}  # noise on the acceleration in m/s^2
 INPUTS = {"one": (1, 1), "frames": (3, 1), "both": (3, 3)}  # how many images and how many actions a model receives
 
 
@@ -24,7 +25,7 @@ def save(folder, images, **transitions):
 def load(source):
     """A folder written by simulate.py or highd.py, or for example hub:expert:1 for our published drives (expert or noise, seed 1, 2 or 3)."""
     if str(source).startswith("hub:"):
-        from driving_action_effect import training_images
+        from driveeffect import training_images
         _, name, seed = str(source).split(":")
         d = training_images(name, seed=int(seed))
         now, rows = d["transitions"], d["transitions"][:, None] + np.arange(-2, 1)

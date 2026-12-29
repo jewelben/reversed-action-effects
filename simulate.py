@@ -1,4 +1,4 @@
-"""Training drives and test states from our highway simulator (CPU only, a few minutes on 32 cores).
+"""Training drives and test states from our highway simulator (CPU only).
 
     python simulate.py train --data expert --seed 1 --out data/expert-1    # the expert drives, without noise
     python simulate.py train --data noise --seed 1 --out data/noise-1      # noise on every action of the expert
@@ -18,11 +18,15 @@ import numpy as np
 
 import drives
 from render import AHEAD, render
-from simulator import DitherSpec, POLICY_STEPS_PER_BLOCK, World
-from simulator.episodes import run_burst, run_continuous
-from simulator.world import ACTION_SCALE, SIM_STEPS_PER_BLOCK as TICKS  # simulator steps in 0.5 s
 
-LEVELS = {"0.11": 0.1068791641047344, "0.43": 0.4275166564189376, "0.86": 0.8550333128378752, "2.14": 2.137583282094688}
+try:
+    from simulator import DitherSpec, POLICY_STEPS_PER_BLOCK, World
+    from simulator.episodes import run_burst, run_continuous
+    from simulator.world import ACTION_SCALE, SIM_STEPS_PER_BLOCK as TICKS  # simulator steps in 0.5 s
+except ModuleNotFoundError as missing:
+    raise ModuleNotFoundError(f'{missing.name} is missing. The simulator needs: pip install ".[simulate]"') from None
+
+LEVELS = drives.LEVELS
 LINES = (-2.0, 2.0, 6.0, 10.0, 14.0)
 FIRST = 3  # the first 1.5 s of a drive are not used as a current moment
 TRANSITIONS, DRIVES = 100_000, 5_000  # drives are simulated in order until there are enough transitions

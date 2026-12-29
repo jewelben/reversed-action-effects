@@ -1,13 +1,15 @@
 """Train a world model that predicts latents: LeWorldModel (Maes et al. 2026), as in the paper. Needs a GPU with 8 GB, for about 30 minutes.
 
-    python train_latents.py --data data/noise-1 --out models/noise-one-1.pt
-    python train_latents.py --data data/noise-1 --inputs both --encoder models/noise-one-1.pt --out models/noise-both-1.pt
+    python train_latents.py --data data/noise-1 --out models/latent-noise-one-1.pt
+    python train_latents.py --data data/noise-1 --inputs both --encoder models/latent-noise-one-1.pt --out models/latent-noise-both-1.pt
+
+Instead of data/noise-1, hub:noise:1 uses our published drives.
 
 The first command trains the image encoder together with a predictor that sees one image. The second one keeps this encoder as it is and trains
 another predictor on its latents, in about 5 minutes: "frames" sees three images, "both" also the two actions between them. So all predictors are read
 in the same latents.
 
-The model itself is in driving_action_effect/example.py. Added here is what only the training needs. SIGReg and the dropout follow
+The model itself is in driveeffect/example.py. Added here is what only the training needs. SIGReg and the dropout follow
 https://github.com/lucas-maes/le-wm (MIT license, see LICENSE-le-wm).
 """
 import argparse
@@ -17,7 +19,7 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from driving_action_effect.example import DIM, Attention, ImageEncoder, LeWorldModel
+from driveeffect.example import DIM, Attention, ImageEncoder, LeWorldModel
 from torch import nn
 
 from drives import INPUTS, STEPS, batches, load
@@ -142,7 +144,7 @@ def train(data, inputs, seed, steps, device, encoder=None):
             print(json.dumps({"step": step, "prediction_error": round(error.item(), 5), "minutes": round((time.time() - began) / 60, 1)}), flush=True)
     state = model.state_dict()
     if not encoder:
-        state["encoder.position"] = model.encoder.stretched().detach()  # as driving_action_effect expects it
+        state["encoder.position"] = model.encoder.stretched().detach()  # as driveeffect expects it
     return {k: v.cpu() for k, v in state.items()}
 
 

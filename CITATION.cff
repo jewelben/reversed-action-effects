@@ -10,7 +10,7 @@ authors:
 repository-code: "https://github.com/jewelben/reversed-action-effects"
 license: MIT
 preferred-citation:
-  type: article
+  type: generic
   title: "Reversed Action Effects in Driving World Models"
   authors:
     - family-names: Benny
@@ -18,3 +18,4 @@ preferred-citation:
     - family-names: Mishra
       given-names: Romala
   year: 2027
+  url: "https://jewelben.vercel.app/reversed-action-effects"

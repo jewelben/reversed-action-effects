@@ -54,7 +54,7 @@ def test_models_that_predict_latents(files, monkeypatch, capsys):
 def test_a_model_without_the_previous_actions_ignores_them(files, monkeypatch):
     run(train_latents, monkeypatch, "--data", files / "train", "--steps", 1, "--out", files / "one.pt")
     run(train_latents, monkeypatch, "--data", files / "train", "--inputs", "frames", "--encoder", files / "one.pt", "--steps", 1, "--out", files / "frames.pt")
-    model, _ = evaluate.load_model(files / "frames.pt", "cpu")
+    model, _ = evaluate.load_model(evaluate.read(str(files / "frames.pt"))[0], "cpu")
     images, past, actions = RNG.integers(0, 256, (3, 32, 512), np.uint8), RNG.normal(0, 1, (2, 2)), RNG.normal(0, 1, (3, 5, 2))
     np.testing.assert_allclose(model.imagine(images, past, actions), model.imagine(images, past + 1, actions), rtol=1e-6)
     assert np.abs(model.imagine(images, past, actions) - model.imagine(images, past, actions + 1)).max() > 0

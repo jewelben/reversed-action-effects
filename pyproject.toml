@@ -12,14 +12,17 @@ license-files = ["LICENSE*"]
 dependencies = [
     "numpy>=2",
     "torch>=2.6",
+    "safetensors",
     "threadpoolctl",
-    "gymnasium>=1",
-    "highway-env @ git+https://github.com/Farama-Foundation/HighwayEnv@f38d8aaee77d2c7d7ca8cb04b2e84141dfc5eb4a",
-    "driving-action-effect[images] @ git+https://github.com/jewelben/driving-action-effect",
+    "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect@v0.3.0",
 ]
 
 [project.optional-dependencies]
-highd = ["pandas"]
+simulate = [  # needs a C compiler
+    "gymnasium>=1",
+    "highway-env @ git+https://github.com/Farama-Foundation/HighwayEnv@f38d8aaee77d2c7d7ca8cb04b2e84141dfc5eb4a",
+]
+recorded = ["pandas", "pyarrow", "requests"]  # highd.py and recorded.py
 test = ["pytest"]
 
 [tool.setuptools]

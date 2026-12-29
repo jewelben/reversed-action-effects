@@ -2,25 +2,30 @@
 
 ![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](teaser.png)
 
-Code of the paper. [Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool to test your own world model](https://github.com/jewelben/driving-action-effect) · [Data and models](https://huggingface.co/datasets/jewelben/driving-action-effect)
+Code of the paper. [Project page](https://jewelben.vercel.app/reversed-action-effects) · [DriveEffect, the tool to test your own world model](https://github.com/jewelben/DriveEffect) · [Data and models](https://huggingface.co/datasets/jewelben/DriveEffect)
 
 A world model that is trained on expert drivers can learn the effect of an action with the wrong sign: it predicts that braking harder reduces the gap to the car ahead.
 The expert brakes when it closes in on the car ahead. A single frame only partly shows this closing speed, so the model attributes its effect to the action.
 Noise on the actions of the expert and visible motion correct the sign together, but neither does so reliably alone.
 
-This repository contains our highway simulator, the training of both types of world model, their evaluation, and the experiment with noise on recorded drives of highD.
+This repository repeats the results of the paper: our highway simulator, the training and evaluation of both types of world model, planning, the regression on recorded driving, and the
+experiment with noise on recorded drives of highD. **To test your own world model, use [DriveEffect](https://github.com/jewelben/DriveEffect#evaluate-your-own-world-model) instead.**
 
 ## Install
 
-Python 3.10 or newer and a C compiler, which a dependency of the simulator needs:
+Python 3.10 or newer. This is enough for our published models and drives:
 
 ```bash
 git clone https://github.com/jewelben/reversed-action-effects
 cd reversed-action-effects
 pip install .
+hf auth login          # once, after accepting the terms of the dataset on Hugging Face
 ```
 
-If this stops at the package `noise` with "No such file or directory: 'clang'", use `CC=gcc pip install .`.
+| Also needed for | Install |
+|---|---|
+| `simulate.py`, `planning.py` | `pip install ".[simulate]"`, which needs a C compiler. If it stops at the package `noise` with "No such file or directory: 'clang'", use `CC=gcc pip install ".[simulate]"` |
+| `highd.py`, `recorded.py` | `pip install ".[recorded]"` |
 
 ## A first look, without a GPU
 
@@ -35,7 +40,7 @@ Then read the gap to the car ahead from the images, and let a regression find th
 
 ```python
 import numpy as np
-from driving_action_effect import check_dataset, measure_gap
+from driveeffect import check_dataset, measure_gap
 from drives import load
 
 for name in ("data/small-expert", "data/small-noise"):
@@ -59,36 +64,81 @@ three frames     0.83 [0.76, 0.91]  correct sign
 
 These are effects divided by the true effect: 1 is correct, 0 means no effect, and below 0 the effect is reversed.
 
-## The results of the paper
+## Table 1, in three ways
 
-One model of each type, trained with noise, three frames and the previous actions. Training needs a GPU with 8 GB:
+| | What happens | You need | Time |
+|---|---|---|---|
+| 1 | **Test our published models** | 6 GB of downloads. A GPU with 6 GB for the models that generate images | Predicts latents: less than a minute per model on a GPU, five minutes on 12 CPU cores. Generates images: 25 minutes |
+| 2 | **Train on our published drives** | 1 GB of downloads per seed and training data, a GPU with 8 GB | Predicts latents: 45 minutes for the encoder, 7 for each predictor on it. Generates images: 25 minutes |
+| 3 | **Simulate and train everything** | The same, and the simulator | Also a few minutes per seed for the drives on 32 cores. The test states take 5 minutes on 128 threads and more than 15 on 18 |
+
+Times are for one RTX PRO 5000 that runs two jobs at once. For all models of the table, these commands print what has to be run:
 
 ```bash
-python simulate.py train --data noise --seed 1 --out data/noise-1
-python simulate.py test --seed 1 --out data/test-1
-
-# predicts latents: first the encoder with a single frame, then a predictor that sees three frames and the previous actions
-python train_latents.py --data data/noise-1 --seed 1 --out models/noise-one-1.pt
-python train_latents.py --data data/noise-1 --seed 1 --inputs both --encoder models/noise-one-1.pt --out models/noise-both-1.pt
-
-# generates images
-python train_images.py --data data/noise-1 --seed 1 --inputs both --out models/image-noise-both-1.pt
-
-python evaluate.py models/noise-both-1.pt --test data/test-1
-python evaluate.py models/image-noise-both-1.pt --test data/test-1
+python table1.py commands --published models      # 1: 66 models, without bursts
+python table1.py commands --published drives      # 2: 54 models, seeds 1 to 3
+python table1.py commands                         # 3: 99 models
+python table1.py                                  # the table, from all results so far
 ```
 
-| Result | What to change |
-|---|---|
-| Table 1 | `--data expert`, `noise` or `burst` for the drives, `--inputs one`, `frames` or `both` for the models, seeds 1 to 5 (1 to 8 for latents and a single frame) |
-| Noise levels, Fig. 2 | `simulate.py train --data noise --noise 0.11`, `0.43`, `0.86` or `2.14` (m/s²), or `--data burst` |
-| highD, Table 2 | `highd.py` instead of `simulate.py`, with `--noise 0` or `2.14`. All models that predict latents use the encoder trained without noise |
+`python table1.py commands --published models | bash` runs them one after the other, and `--seeds 1` only takes one model for each row.
 
-Every program explains its options with `--help`. highD is not included: [request it](https://levelxdata.com/highd-dataset) and keep it, and everything made from it, to yourself.
-The drives, images and test states are the same as in the paper. We trained seeds 1 to 3 of Table 1 and of the highD rows of Table 2 again with this code, and the mean effects have the same signs as in the paper. Single models differ from ours about as much as two seeds do.
+### 1. Test a published model
+
+```bash
+python evaluate.py hub:latent-noise-both-1 --test hub      # {latent, image}-{expert, noise}-{one, frames, both}-{seed}
+```
+
+```
+latent-noise-both-1
+  after 0.5 s: AER 0.57 [0.45, 0.70], ceiling 0.62: correct sign
+  after 2.5 s: AER 0.58 [0.48, 0.68], ceiling 0.74: correct sign
+```
+
+`one` is a single frame, `frames` are three frames, and `both` are three frames and the previous actions. Each model is tested on the states of its own seed, as in the paper.
+
+### 2. Train on the published drives
+
+```bash
+# predicts latents: first the encoder with a single frame, then a predictor that sees three frames and the previous actions
+python train_latents.py --data hub:noise:1 --seed 1 --out models/latent-noise-one-1.pt
+python train_latents.py --data hub:noise:1 --seed 1 --inputs both --encoder models/latent-noise-one-1.pt --out models/latent-noise-both-1.pt
+
+# generates images
+python train_images.py --data hub:noise:1 --seed 1 --inputs both --out models/image-noise-both-1.pt
+
+python evaluate.py models/latent-noise-both-1.pt --test hub
+python evaluate.py models/image-noise-both-1.pt --test hub
+```
+
+Drives without noise are `hub:expert:1`, and the seeds are 1, 2 and 3. We trained seeds 1 to 3 of Table 1 and of the highD rows of Table 2 again with this code, and the mean effects
+have the same signs as in the paper. Single models differ from ours about as much as two seeds do.
+
+### 3. Simulate everything
+
+```bash
+python simulate.py train --data noise --seed 1 --out data/noise-1      # then --data data/noise-1 instead of hub:noise:1
+python simulate.py test --seed 1 --out data/test-1                     # then --test data/test-1 instead of --test hub
+```
+
+The drives, images and test states are the same as in the paper.
+
+## All results
+
+| Result | Program |
+|---|---|
+| Table 1 | `simulate.py`, `train_latents.py`, `train_images.py`, `evaluate.py`, see above |
+| Noise levels, Fig. 2 | `simulate.py train --data noise --noise 0.11`, `0.43`, `0.86` or `2.14` (m/s²), or `--data burst` |
+| Planning, Sec. 7 | `planning.py`, with our published models and 200 starts, 10 minutes with 56 processes. The models trained with bursts are not published |
+| Regression on recorded driving, Fig. 3 | `recorded.py` for highD, NGSIM, nuScenes, Argoverse 2 and MAN TruckScenes, less than two minutes each |
+| World models on highD, Table 2 | `highd.py` instead of `simulate.py`, with `--noise 0` or `2.14`. All models that predict latents use the encoder trained without noise |
+
+Every program explains its options with `--help`, and `recorded.py` prints the values of the paper below its own. No recorded driving is included. highD has to be
+[requested](https://levelxdata.com/highd-dataset), and must be kept to yourself together with everything made from it.
 The evaluation only interprets an effect if the gap can be read accurately enough. In the paper, this limit applies to the mean over the seeds, and a single model can be slightly below it.
 
-**Not in this repository:** the other recorded datasets, CARLA, planning, other sensors and step lengths, larger models, noise in only a part of the drives, and random driving. The paper describes their settings in the appendix.
+**Not in this repository:** the regression on comma2k19, TruckDrive, ROADWork4D and nuPlan, world models on NGSIM and on camera images, CARLA, other sensors and step lengths, larger models,
+noise in only a part of the drives, and random driving. The paper describes their settings in the appendix.
 
 ## Citation
 

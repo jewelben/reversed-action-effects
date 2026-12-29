@@ -3,7 +3,7 @@
     python train_images.py --data data/noise-1 --inputs both --out models/image-noise-both-1.pt
 
 A small network generates the next image from one image, three images ("frames"), or three images and the two actions between them ("both"), with flow matching
-(Lipman et al. 2022). The network itself is in driving_action_effect/image_model.py.
+(Lipman et al. 2022). The network itself is in driveeffect/image_model.py.
 """
 import argparse
 import copy
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import torch
-from driving_action_effect.image_model import ImageModel, scaled
+from driveeffect.image_model import ImageModel, scaled
 
 from drives import INPUTS, STEPS, batches, load
 

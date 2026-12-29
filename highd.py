@@ -22,8 +22,8 @@ from pathlib import Path
 import numpy as np
 
 import drives
+from drives import LEVELS
 from render import AHEAD, BEHIND, render
-from simulate import LEVELS
 
 LINES, CENTER = (0.0, 4.0, 8.0, 12.0, 16.0), 10.0  # lane lines, and the center of the lane that the car is moved to
 MARGIN = 20.0  # m; highD drops a vehicle as soon as it touches the end of the recorded section
