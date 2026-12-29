@@ -106,7 +106,7 @@ def table(folder):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", choices=("commands",))
-    p.add_argument("--published", choices=("models", "drives"), help="what to use from huggingface.co/datasets/jewelben/driving-action-effect")
+    p.add_argument("--published", choices=("models", "drives"), help="what to use from huggingface.co/datasets/jewelben/DriveEffect")
     p.add_argument("--seeds", type=int, nargs="+", help="only these seeds")
     p.add_argument("--folder", type=Path, default=Path("models"), help="folder with the .json files, for the table")
     a = p.parse_args()
