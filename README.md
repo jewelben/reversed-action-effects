@@ -2,7 +2,7 @@
 
 Code of the paper. [Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool to test your own world model](https://github.com/jewelben/driving-action-effect) · [Data and models](https://huggingface.co/datasets/jewelben/driving-action-effect)
 
-A world model that is trained on expert drivers can learn the effect of an action with the wrong sign: it predicts that braking harder moves the car forward.
+A world model that is trained on expert drivers can learn the effect of an action with the wrong sign: it predicts that braking harder reduces the gap to the car ahead.
 The expert brakes when it closes in on the car ahead. A single frame only partly shows this closing speed, so the model attributes its effect to the action.
 Noise on the actions of the expert and visible motion correct the sign together, but neither does so reliably alone.
 
