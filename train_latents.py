@@ -1,12 +1,12 @@
-"""Train a world model that predicts latents: LeWorldModel (Maes et al. 2026), as in the paper. Needs a GPU with 8 GB, for about 30 minutes.
+"""Train a world model that predicts latents: LeWorldModel (Maes et al. 2026), as in the paper. Needs a GPU with 8 GB, for 30 to 45 minutes.
 
     python train_latents.py --data data/noise-1 --out models/latent-noise-one-1.pt
     python train_latents.py --data data/noise-1 --inputs both --encoder models/latent-noise-one-1.pt --out models/latent-noise-both-1.pt
 
-Instead of data/noise-1, hub:noise:1 uses our published drives.
+Instead of data/noise-1, hub:noise:1 uses our published drives. To try the program on a CPU, use a few drives (simulate.py train --transitions 5000) and --steps 10.
 
 The first command trains the image encoder together with a predictor that sees one image. The second one keeps this encoder as it is and trains
-another predictor on its latents, in about 5 minutes: "frames" sees three images, "both" also the two actions between them. So all predictors are read
+another predictor on its latents, in 5 to 7 minutes: "frames" sees three images, "both" also the two actions between them. So all predictors are read
 in the same latents.
 
 The model itself is in driveeffect/example.py. Added here is what only the training needs. SIGReg and the dropout follow
@@ -124,6 +124,7 @@ def train(data, inputs, seed, steps, device, encoder=None):
     if encoder:
         model.encoder.eval(), model.projector.eval()
         with torch.inference_mode():
+            print(f"Computing the latents of {len(store):,} images, once (seconds on a GPU, minutes on a CPU)", flush=True)
             latents = torch.cat([encoded(model, x) for x in store.split(512)])
         latents = latents.clone()  # a normal tensor again
     trained = [p for p in model.parameters() if p.requires_grad]
@@ -154,7 +155,7 @@ def main():
     p.add_argument("--inputs", choices=tuple(INPUTS), default="one", help="one image, three images, or three images and the two actions between them")
     p.add_argument("--encoder", type=Path, help="model with one image whose encoder is kept")
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--steps", type=int, default=STEPS)
+    p.add_argument("--steps", type=int, default=STEPS, help=f"training steps, {STEPS:,} in the paper. table1.py leaves out models with fewer")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     if a.inputs != "one" and not a.encoder:
@@ -162,7 +163,7 @@ def main():
     encoder = torch.load(a.encoder, map_location="cpu", weights_only=True)["model"] if a.encoder else None
     state = train(a.data, a.inputs, a.seed, a.steps, "cuda" if torch.cuda.is_available() else "cpu", encoder)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": state, "predicts": "latents", "inputs": a.inputs, "seed": a.seed, "data": a.data}, a.out)
+    torch.save({"model": state, "predicts": "latents", "inputs": a.inputs, "seed": a.seed, "data": a.data, "trained_steps": a.steps}, a.out)
 
 
 if __name__ == "__main__":

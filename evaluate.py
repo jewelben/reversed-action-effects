@@ -5,10 +5,12 @@
     python evaluate.py hub:latent-noise-both-1 --test hub                       # our published model on the published test states of its seed
 
 1 is correct, 0 means that the action has no effect, and a negative value means that the effect is reversed. The measurement comes from
-https://github.com/jewelben/DriveEffect. The result of every model is also written to a .json file next to it, or to models/ for a published
-one. Published models are {latent or image}-{expert or noise}-{one, frames or both}-{seed}, with seeds 1 to 5, and 1 to 8 for latent models with one image.
+https://github.com/jewelben/DriveEffect. The result of every model is also written to a .json file next to it, or to models/published/ for a
+published one. Published models are {latent or image}-{expert or noise}-{one, frames or both}-{seed}, with seeds 1 to 5, and 1 to 8 for latent models with one image.
 """
 import argparse
+import contextlib
+import sys
 from pathlib import Path
 
 import torch
@@ -35,7 +37,7 @@ def read(name):
     name = name.removeprefix("hub:")
     kind, data, inputs, seed = name.split("-")
     about = {"predicts": {"latent": "latents", "image": "images"}[kind], "inputs": inputs, "seed": int(seed), "data": data}
-    return {"model": load_file(data_file(f"table1/{name}.safetensors")), **about}, Path("models") / f"{name}.json"
+    return {"model": load_file(data_file(f"table1/{name}.safetensors")), **about}, Path("models/published") / f"{name}.json"
 
 
 def load_model(saved, device):
@@ -59,7 +61,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("models", nargs="+", help="files of the two trainers, or for example hub:latent-noise-both-1 for a published model")
     p.add_argument("--test", required=True, help="hub for our published test states, or a folder of simulate.py test or highd.py test, where {seed} stands for the seed of the model")
-    p.add_argument("--states", type=int, default=300, help="fewer for a quick look")
+    p.add_argument("--states", type=int, default=300, help="fewer for a quick look, which table1.py leaves out. On a CPU this saves little for models that predict latents, since the reader always needs 5,000 images")
     p.add_argument("--draws", type=int, default=8, help="generated images per action, for models that generate images")
     a = p.parse_args()
     device, results, kinds = "cuda" if torch.cuda.is_available() else "cpu", [], set()
@@ -67,9 +69,11 @@ def main():
         saved, out = read(name)
         model, about = load_model(saved, device)
         test = load_test(seed=about["seed"]) if a.test == "hub" else load_test(a.test.format(seed=about["seed"]))
-        same = dict(test=test, states=a.states, progress=False)
-        found = evaluate_images(model.generate, draws=a.draws, batch=20, **same) if about["predicts"] == "images" else evaluate(model, **same)
-        out.parent.mkdir(exist_ok=True)
+        with contextlib.redirect_stdout(sys.stderr):  # the progress
+            print(f"Testing {out.stem}", flush=True)
+            same = dict(test=test, states=a.states)
+            found = evaluate_images(model.generate, draws=a.draws, batch=20, **same) if about["predicts"] == "images" else evaluate(model, **same)
+        out.parent.mkdir(parents=True, exist_ok=True)
         save(found, out, **about, test=a.test)
         results.append(found)
         kinds.add((about["predicts"], about["inputs"]))

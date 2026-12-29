@@ -194,7 +194,10 @@ def argoverse2(_):
 # --------------------------------------------------------------------------------------- tracks of all vehicles: highD and NGSIM
 
 def highd(path):
-    return sorted(Path(path).glob("*_tracks.csv"))
+    files = sorted(Path(path).glob("*_tracks.csv"))
+    if not files:
+        raise SystemExit(f"No recordings like 01_tracks.csv in {path}. highD has them in its folder data")
+    return files
 
 
 def highd_tracks(file):

@@ -1,4 +1,4 @@
-"""Train a world model that generates images, as in the paper. Needs a GPU with 7 GB, for 10 to 25 minutes.
+"""Train a world model that generates images, as in the paper. Needs a GPU with 8 GB, for 10 to 25 minutes.
 
     python train_images.py --data data/noise-1 --inputs both --out models/image-noise-both-1.pt
 
@@ -66,12 +66,12 @@ def main():
     p.add_argument("--data", required=True, help="folder of simulate.py or highd.py, or for example hub:noise:1 for our published drives")
     p.add_argument("--inputs", choices=tuple(INPUTS), default="one", help="one image, three images, or three images and the two actions between them")
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--steps", type=int, default=STEPS)
+    p.add_argument("--steps", type=int, default=STEPS, help=f"training steps, {STEPS:,} in the paper. table1.py leaves out models with fewer")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     state = train(a.data, a.inputs, a.seed, a.steps, "cuda" if torch.cuda.is_available() else "cpu")
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": state, "predicts": "images", "inputs": a.inputs, "seed": a.seed, "data": a.data}, a.out)
+    torch.save({"model": state, "predicts": "images", "inputs": a.inputs, "seed": a.seed, "data": a.data, "trained_steps": a.steps}, a.out)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,11 @@ from simulate import ACTION_SCALE, LINES, TICKS, car_ahead, limit_threads, noise
 from simulator import POLICY_STEPS_PER_BLOCK, World  # noqa: E402
 
 PUBLISHED = ["hub:latent-expert-one-{seed}", "hub:latent-expert-both-{seed}", "hub:latent-noise-one-{seed}", "hub:latent-noise-both-{seed}"]
+PAPER = {  # crashes, distance from 35 m, wrong first action
+    "true simulator": "0.0%, 0.8 m, 0%", "expert": "0.0%, 9.5 m, 75%", "no control": "6.0%, 11.0 m",
+    "hub:latent-expert-one-{seed}": "2.0%, 51.4 m, 92%", "hub:latent-expert-both-{seed}": "2.5%, 54.4 m, 94%",
+    "hub:latent-noise-one-{seed}": "4.0%, 45.6 m, 86%", "hub:latent-noise-both-{seed}": "47.0%, 19.3 m, 7%",
+}
 FIRST_DRIVE, STARTS = 910_000, 40  # new drives, and how many of them for each seed
 CHOICES = np.arange(-2.0, 2.01, 0.5)  # m/s^2
 TARGET, AHEAD, STEPS, SETTLED = 35.0, 5, 20, 10  # m; steps of 0.5 s that are imagined, driven, and not used for the mean distance
@@ -163,7 +168,7 @@ def main():
     p.add_argument("--models", nargs="*", default=PUBLISHED, help="files of train_latents.py or published models, where {seed} stands for the seed")
     p.add_argument("--test", default="hub", help="test states with the images for the reader, as for evaluate.py: hub or a folder with {seed}")
     p.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
-    p.add_argument("--starts", type=int, default=STARTS, help="for each seed")
+    p.add_argument("--starts", type=int, default=STARTS, help="for each seed, so 5 x 40 = 200 in the paper")
     p.add_argument("--workers", type=int, default=max(1, min(60, os.cpu_count() // 2)))
     p.add_argument("--out", type=Path, default=Path("models/planning.json"), help="every gap and acceleration")
     a = p.parse_args()
@@ -182,10 +187,10 @@ def main():
             runs.setdefault(name, []).extend(some)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(runs) + "\n")
-    print(f"{'planner':36s}{'crashes':>9s}{'distance from 35 m':>21s}{'wrong first action':>21s}")
+    print(f"{'planner':36s}{'crashes':>9s}{'distance from 35 m':>21s}{'wrong first action':>21s}   in the paper")
     for name, mine in runs.items():
         crashes, distance, wrong = summary(mine, runs["true simulator"])
-        print(f"{name:36s}{crashes:9.1%}{distance:19.1f} m{'–' if name == 'no control' else f'{wrong:.0%}':>21s}")
+        print(f"{name:36s}{crashes:9.1%}{distance:19.1f} m{'–' if name == 'no control' else f'{wrong:.0%}':>21s}   {PAPER.get(name, '')}")
 
 
 if __name__ == "__main__":

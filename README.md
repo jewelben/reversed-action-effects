@@ -22,6 +22,9 @@ pip install .
 hf auth login          # once, after accepting the terms of the dataset on Hugging Face
 ```
 
+Downloads go to the cache of Hugging Face (`HF_HOME`), and the unpacked training images to `~/.cache/driveeffect` (1.7 GB for each seed and training data, `XDG_CACHE_HOME`). If you already have the files,
+set `DRIVEEFFECT_DATA` to their folder.
+
 | Also needed for | Install |
 |---|---|
 | `simulate.py`, `planning.py` | `pip install ".[simulate]"`, which needs a C compiler. If it stops at the package `noise` with "No such file or directory: 'clang'", use `CC=gcc pip install ".[simulate]"` |
@@ -29,7 +32,7 @@ hf auth login          # once, after accepting the terms of the dataset on Huggi
 
 ## A first look, without a GPU
 
-Simulate a few drives of the expert, once without and once with noise (one to three minutes each):
+This needs the simulator (`pip install ".[simulate]"`, see above). Simulate a few drives of the expert, once without and once with noise (one to three minutes each):
 
 ```bash
 python simulate.py train --data expert --transitions 5000 --out data/small-expert
@@ -66,22 +69,30 @@ These are effects divided by the true effect: 1 is correct, 0 means no effect, a
 
 ## Table 1, in three ways
 
-| | What happens | You need | Time |
-|---|---|---|---|
-| 1 | **Test our published models** | 6 GB of downloads. A GPU with 6 GB for the models that generate images | Predicts latents: less than a minute per model on a GPU, five minutes on 12 CPU cores. Generates images: 25 minutes |
-| 2 | **Train on our published drives** | 1 GB of downloads per seed and training data, a GPU with 8 GB | Predicts latents: 45 minutes for the encoder, 7 for each predictor on it. Generates images: 25 minutes |
-| 3 | **Simulate and train everything** | The same, and the simulator | Also a few minutes per seed for the drives on 32 cores. The test states take 5 minutes on 128 threads and more than 15 on 18 |
+| | What happens | You need | Time per model | All models |
+|---|---|---|---|---|
+| 1 | **Test our published models** | 6 GB of downloads. A GPU with 6 GB for the models that generate images | Predicts latents: less than a minute per model on a GPU, five minutes on 12 CPU cores. Generates images: 25 minutes | 13 hours, or half an hour for the 36 that predict latents |
+| 2 | **Train on our published drives** | 1 GB of downloads per seed and training data, a GPU with 8 GB. For the rows with bursts also the simulator | Predicts latents: 45 minutes for the encoder, 7 for each predictor on it. Generates images: 25 minutes. Then the test, as in the first way | 32 hours |
+| 3 | **Simulate and train everything** | The same, and the simulator | Also a few minutes per seed for the drives on 32 cores. The test states take 5 minutes per seed on 128 threads and more than 15 on 18 | 60 hours, and the simulation |
 
-Times are for one RTX PRO 5000 that runs two jobs at once. For all models of the table, these commands print what has to be run:
+The times per model are for an RTX PRO 5000 that runs two jobs at once, and the last column adds them up, one model after the other. These commands print what has to be run:
 
 ```bash
 python table1.py commands --published models      # 1: 66 models, without bursts
 python table1.py commands --published drives      # 2: 54 models, seeds 1 to 3
 python table1.py commands                         # 3: 99 models
-python table1.py                                  # the table, from all results so far
+python table1.py                                  # the table of 2 or 3 from all results so far, next to the values of the paper
+python table1.py --published models               # the same for 1
 ```
 
-`python table1.py commands --published models | bash` runs them one after the other, and `--seeds 1` only takes one model for each row.
+The table can also be printed before any run, and then only shows the values of the paper. To run the commands one after the other, add `| bash`. In half an hour on a GPU, this tests all our
+models that predict latents:
+
+```bash
+python table1.py commands --published models | grep latent | bash
+```
+
+`--seeds 1 2` only takes two models for each row, the smallest number with an interval. `evaluate.py --states 20` is a quick look, and the table leaves out such results.
 
 ### 1. Test a published model
 
@@ -95,7 +106,11 @@ latent-noise-both-1
   after 2.5 s: AER 0.58 [0.48, 0.68], ceiling 0.74: correct sign
 ```
 
-`one` is a single frame, `frames` are three frames, and `both` are three frames and the previous actions. Each model is tested on the states of its own seed, as in the paper.
+AER is the action-effect ratio, the imagined effect divided by the true one, with its 95% interval over the test drives. The ceiling is the same ratio for the real later images, and shows how well
+the gap can be read from this model. Below 0.5 after 0.5 s, or 0.7 after 2.5 s, the effect is not interpreted.
+
+`one` is a single frame, `frames` are three frames, and `both` are three frames and the previous actions. Each model is tested on the states of its own seed, as in the paper. Models that generate images start
+from random noise, so the last digit can differ.
 
 ### 2. Train on the published drives
 
@@ -129,11 +144,11 @@ The drives, images and test states are the same as in the paper.
 |---|---|
 | Table 1 | `simulate.py`, `train_latents.py`, `train_images.py`, `evaluate.py`, see above |
 | Noise levels, Fig. 2 | `simulate.py train --data noise --noise 0.11`, `0.43`, `0.86` or `2.14` (m/s²), or `--data burst` |
-| Planning, Sec. 7 | `planning.py`, with our published models and 200 starts, 10 minutes with 56 processes. The models trained with bursts are not published |
+| Planning, Sec. 7 | `planning.py`, with our published models and 40 starts for each of 5 seeds, 10 minutes with 56 processes. The models trained with bursts are not published |
 | Regression on recorded driving, Fig. 3 | `recorded.py` for highD, NGSIM, nuScenes, Argoverse 2 and MAN TruckScenes, less than two minutes each |
 | World models on highD, Table 2 | `highd.py` instead of `simulate.py`, with `--noise 0` or `2.14`. All models that predict latents use the encoder trained without noise |
 
-Every program explains its options with `--help`, and `recorded.py` prints the values of the paper below its own. No recorded driving is included. highD has to be
+Every program explains its options with `--help`, and `planning.py` and `recorded.py` print the values of the paper next to their own. No recorded driving is included. highD has to be
 [requested](https://levelxdata.com/highd-dataset), and must be kept to yourself together with everything made from it.
 The evaluation only interprets an effect if the gap can be read accurately enough. In the paper, this limit applies to the mean over the seeds, and a single model can be slightly below it.
 

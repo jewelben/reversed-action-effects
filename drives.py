@@ -6,9 +6,12 @@ after    [transitions]       row of the image 0.5 s later
 actions  [transitions, 3, 2] acceleration (m/s^2) and steering (rad): the two between the three images, then the current one
 drive    [transitions]       number of the drive
 """
+import warnings
 from pathlib import Path
 
 import numpy as np
+
+warnings.filterwarnings("ignore", message="The given NumPy array is not writable")  # the published images are only read
 
 STEPS, BATCH = 20_000, 128
 LEVELS = {"0.11": 0.1068791641047344, "0.43": 0.4275166564189376, "0.86": 0.8550333128378752, "2.14": 2.137583282094688}  # noise on the acceleration in m/s^2

@@ -3,13 +3,17 @@
     python table1.py commands --published models      # test our published models: no training, the rows with bursts are missing
     python table1.py commands --published drives      # train on our published drives, seeds 1 to 3. Bursts are simulated
     python table1.py commands                         # simulate and train everything
-    python table1.py                                  # the table, from the .json files that evaluate.py has written to models/
+    python table1.py                                  # the table, from the .json files that evaluate.py has written to models/, next to the values of the paper
+    python table1.py --published models               # the same for our published models, from models/published/
 
 "commands" only prints. To run them one after the other: python table1.py commands | bash. On a cluster, lines between two comments can run at the
-same time. With --seeds 1, one model is trained for each row instead of 5 or 8.
+same time. With --seeds 1 2, two models are trained for each row instead of 5 or 8, the smallest number with an interval.
 """
 import argparse
+import json
 from pathlib import Path
+
+from drives import STEPS
 
 DATA = {"expert": "expert drives", "noise": "with noise", "burst": "with bursts"}
 SEEN = {"one": "single frame", "frames": "three frames", "both": "three frames + actions"}
@@ -81,36 +85,44 @@ def commands(published, wanted):
         print(f"python evaluate.py models/{kind}-{data}-{seen}-{seed}.pt --test {'hub' if published else f'data/test-{seed}'}")
 
 
-def table(folder):
-    from driveeffect import over_seeds
+def complete(file):
+    """Whether a result was measured on all test states, for a model that was trained for all steps."""
+    d = json.loads(file.read_text(encoding="utf-8"))
+    return all((e.get("states") or 300) >= 300 for e in d["effects"].values()) and d["about"].get("trained_steps", STEPS) >= STEPS
 
-    def cell(mean, half):
+
+def table(folder):
+    from driveeffect import load, over_seeds
+
+    def cell(mean, half=None):
         digits = 1 if abs(mean) >= 10 else 2
-        return f"{mean:6.{digits}f} ± {half:.{digits}f}"
+        return f"{mean:6.{digits}f}" + ("" if half is None else f" ± {half:.{digits}f}")
     print(f"{'':58s} {'after 0.5 s':>14s} {'(paper)':>16s}  {'after 2.5 s':>14s} {'(paper)':>16s}   seeds")
     for name, paper in PAPER.items():
         kind, data, seen = name.split("-")
-        files = [f for s in seeds(kind, seen) if (f := folder / f"{name}-{s}.json").exists()]
-        found = over_seeds(files) if len(files) > 1 else {}
-        cells, notes = [], []
+        there = [f for s in seeds(kind, seen) if (f := folder / f"{name}-{s}.json").exists()]
+        files = [f for f in there if complete(f)]
+        found = over_seeds(files) if len(files) > 1 else load(files[0]) if files else {}
+        cells, notes = [], [f"({len(there) - len(files)} left out: fewer than 300 test states or {STEPS:,} training steps)"] if len(files) < len(there) else []
         for steps, known in zip((1, 5), paper):
             own = found.get(steps)
-            cells.append(f"{cell(own.mean, own.interval[1] - own.mean) if own else '-':>14s} {'(' + cell(*known).strip() + ')':>16s}")
+            mine = "-" if own is None else cell(own.mean, own.interval[1] - own.mean) if len(files) > 1 else cell(own.ratio)
+            cells.append(f"{mine:>14s} {'(' + cell(*known).strip() + ')':>16s}")
             if own and own.verdict.startswith("not interpreted"):
                 notes.append(f"after {steps * 0.5:g} s {own.verdict}")
         print(f"{f'{KINDS[kind]}, {DATA[data]}, {SEEN[seen]}':58s} {cells[0]}  {cells[1]}   {len(files)}", *notes)
     print("\nEffect of the acceleration on the gap, divided by the true effect: 1 is correct, below 0 reversed. Mean and 95% interval over the seeds.\n"
-          "A row needs at least two seeds. Trained again, a model differs from ours about as much as two seeds differ.")
+          "A value without ± is a single model. Trained again, a model differs from ours about as much as two seeds differ.")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", choices=("commands",))
-    p.add_argument("--published", choices=("models", "drives"), help="what to use from huggingface.co/datasets/jewelben/DriveEffect")
+    p.add_argument("--published", choices=("models", "drives"), help="what to use from huggingface.co/datasets/jewelben/DriveEffect. Without commands, models shows the table of our published models")
     p.add_argument("--seeds", type=int, nargs="+", help="only these seeds")
-    p.add_argument("--folder", type=Path, default=Path("models"), help="folder with the .json files, for the table")
+    p.add_argument("--folder", type=Path, help="folder with the .json files, for the table")
     a = p.parse_args()
-    commands(a.published, a.seeds) if a.command else table(a.folder)
+    commands(a.published, a.seeds) if a.command else table(a.folder or Path("models/published" if a.published == "models" else "models"))
 
 
 if __name__ == "__main__":
