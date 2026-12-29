@@ -1,5 +1,7 @@
 # Reversed Action Effects in Driving World Models
 
+![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](teaser.png)
+
 Code of the paper. [Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool to test your own world model](https://github.com/jewelben/driving-action-effect) · [Data and models](https://huggingface.co/datasets/jewelben/driving-action-effect)
 
 A world model that is trained on expert drivers can learn the effect of an action with the wrong sign: it predicts that braking harder reduces the gap to the car ahead.
