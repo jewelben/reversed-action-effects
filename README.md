@@ -153,20 +153,21 @@ The drives, images and test states are the same as in the paper.
 | Planning, Sec. 7 | `planning.py`, with our published models and 40 starts for each of 5 seeds, 10 minutes with 56 processes. The models trained with bursts are not published |
 | Regression on recorded driving, Fig. 3 | `recorded.py` for highD, NGSIM, nuScenes, Argoverse 2 and MAN TruckScenes, less than two minutes each |
 | World models on highD, Table 2 | `highd.py` instead of `simulate.py`, with `--noise 0` or `2.14`. All models that predict latents use the encoder trained without noise |
-| Other sensors and training data, Table 16 and Appendix H | [results](results/README.md): the numbers of all 28 settings, and of three further comparisons that the paper only summarizes. Their code is not included |
+| Other drivers, Table 9 and Appendix D.4 | [results](results/README.md): every model, also after five steps and on the test states of our expert. The code is not included |
+| Other sensors and training data, Table 17 and Appendix H | [results](results/README.md): the numbers of all 28 settings, and of three further comparisons that the paper only summarizes. Their code is not included |
 
 Every program explains its options with `--help`, and `planning.py` and `recorded.py` print the values of the paper next to their own. No recorded driving is included. highD has to be
 [requested](https://levelxdata.com/highd-dataset), and must be kept to yourself together with everything made from it.
 The evaluation only interprets an effect if the gap can be read accurately enough. In the paper, this limit applies to the mean over the seeds, and a single model can be slightly below it.
 
-**No code in this repository for:** the regression on comma2k19, TruckDrive, ROADWork4D and nuPlan, world models on NGSIM and on camera images, CARLA, other sensors and step lengths, larger models,
+**No code in this repository for:** the regression on comma2k19, TruckDrive, ROADWork4D and nuPlan, world models on NGSIM and on camera images, CARLA, other drivers, sensors and step lengths, larger models,
 noise in only a part of the drives, and random driving. The paper describes their settings in the appendix.
 
 ## Citation
 
 ```bibtex
 @misc{benny2027driveeffect,
-  author = {Benny, Jewel and Mishra, Romala},
+  author = {Benny, Jewel},
   title  = {Reversed Action Effects in Driving World Models},
   year   = {2027}
 }

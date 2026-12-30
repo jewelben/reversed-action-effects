@@ -6,7 +6,8 @@ Their settings are described in the appendix of the paper.
 
 | File | Content | In the paper |
 |---|---|---|
-| [`sensors.json`](sensors.json) | 28 settings with other sensors and training data, 84 models | Appendix H and Table 16, which shows 14 of the settings |
+| [`drivers.json`](drivers.json) | three other drivers in the simulator, 120 models | Appendix D.4 and Table 9, which shows the effect after one step |
+| [`sensors.json`](sensors.json) | 28 settings with other sensors and training data, 84 models | Appendix H and Table 17, which shows 14 of the settings |
 | [`probes.json`](probes.json) | three alternative ways to read the gap, on 48 models | Appendix H |
 | [`encoders.json`](encoders.json) | 35 settings for training a world model end to end on comma2k19 (means) | Appendix F.3 |
 | [`largest_model.json`](largest_model.json) | first round of the largest image model on highD, 9 models | Appendix G.2 |
@@ -21,6 +22,44 @@ models = pd.DataFrame(d["rows"], columns=d["columns"])
 reversed effect. The *ceiling* is the AER that the same probe gives on the real future images, so it shows whether the gap can be read well enough. As in the paper, an effect is only interpreted if the mean
 ceiling is at least 0.5 after one step (0.5 s) and 0.7 after five steps (2.5 s), and if the probe explains at least half of the variance of the gap. **Values in italics miss a limit and do not show what the
 model has learned.** Brackets contain the lowest and the highest seed. Noise and bursts are given by their standard deviation in m/s².
+
+## Other drivers
+
+The acceleration of our expert is replaced with that of three other drivers. The steering, the lane changes, the traffic, the noise and the training of the models remain the same.
+
+- **Planner:** predicts the next 4 s for 33 constant accelerations and selects the one with the lowest cost.
+- **Reinforcement learning:** a small network, trained with PPO in a simple car-following simulation.
+- **Human-like:** the rule of our expert, but with a reaction time of 0.6 s and with errors in the estimated gap and closing speed that change slowly.
+
+5 models for each setting (seeds 1 to 5), shown as the mean with its 95% interval. The test states are from held-out drives of the same driver, and in the last two columns from those of our expert. There, the models
+that generate images were only tested in the two settings that were planned: a single frame without noise, and three frames and the previous actions with noise. All settings meet the limits.
+
+| Model | Driver | The model sees | Trained with | AER, 1 step | AER, 5 steps | Our expert's states, 1 step | Our expert's states, 5 steps |
+|---|---|---|---|---|---|---|---|
+| predicts latents | Planner | single frame | no noise | −17.7 ± 2.3 | −2.52 ± 0.23 | −16.2 ± 4.2 | −2.73 ± 0.46 |
+| predicts latents | Planner | single frame | noise 2.14 | −0.41 ± 0.16 | −0.07 ± 0.03 | −0.59 ± 0.13 | −0.11 ± 0.03 |
+| predicts latents | Planner | three frames and previous actions | no noise | −11.1 ± 1.4 | −2.06 ± 0.15 | −15.7 ± 2.3 | −2.60 ± 0.20 |
+| predicts latents | Planner | three frames and previous actions | noise 2.14 | 0.69 ± 0.24 | 0.71 ± 0.09 | 0.60 ± 0.21 | 0.60 ± 0.09 |
+| predicts latents | Reinforcement learning | single frame | no noise | −21.1 ± 3.7 | −3.27 ± 0.48 | −22.7 ± 3.7 | −3.26 ± 0.38 |
+| predicts latents | Reinforcement learning | single frame | noise 2.14 | −0.33 ± 0.10 | −0.06 ± 0.02 | −0.31 ± 0.12 | −0.06 ± 0.01 |
+| predicts latents | Reinforcement learning | three frames and previous actions | no noise | −13.3 ± 2.5 | −2.69 ± 0.22 | −14.9 ± 3.0 | −2.85 ± 0.23 |
+| predicts latents | Reinforcement learning | three frames and previous actions | noise 2.14 | 0.72 ± 0.16 | 0.77 ± 0.12 | 0.78 ± 0.18 | 0.78 ± 0.14 |
+| predicts latents | Human-like | single frame | no noise | −13.7 ± 3.9 | −2.20 ± 0.46 | −13.4 ± 4.2 | −2.13 ± 0.41 |
+| predicts latents | Human-like | single frame | noise 2.14 | −0.13 ± 0.09 | −0.02 ± 0.01 | −0.11 ± 0.07 | −0.02 ± 0.01 |
+| predicts latents | Human-like | three frames and previous actions | no noise | −7.92 ± 0.51 | −1.46 ± 0.08 | −7.61 ± 0.73 | −1.39 ± 0.12 |
+| predicts latents | Human-like | three frames and previous actions | noise 2.14 | 0.58 ± 0.11 | 0.70 ± 0.10 | 0.54 ± 0.11 | 0.65 ± 0.11 |
+| generates images | Planner | single frame | no noise | −14.7 ± 0.4 | −2.46 ± 0.07 | −17.2 ± 0.7 | −2.60 ± 0.09 |
+| generates images | Planner | single frame | noise 2.14 | −0.27 ± 0.04 | −0.07 ± 0.01 | not tested | not tested |
+| generates images | Planner | three frames and previous actions | no noise | 0.85 ± 0.03 | 0.91 ± 0.02 | not tested | not tested |
+| generates images | Planner | three frames and previous actions | noise 2.14 | 1.04 ± 0.01 | 1.01 ± 0.00 | 1.03 ± 0.01 | 1.01 ± 0.00 |
+| generates images | Reinforcement learning | single frame | no noise | −20.7 ± 1.6 | −3.51 ± 0.21 | −22.0 ± 1.8 | −3.66 ± 0.22 |
+| generates images | Reinforcement learning | single frame | noise 2.14 | −0.13 ± 0.03 | −0.06 ± 0.01 | not tested | not tested |
+| generates images | Reinforcement learning | three frames and previous actions | no noise | 0.92 ± 0.06 | 0.89 ± 0.03 | not tested | not tested |
+| generates images | Reinforcement learning | three frames and previous actions | noise 2.14 | 1.03 ± 0.01 | 1.00 ± 0.00 | 1.02 ± 0.01 | 1.00 ± 0.00 |
+| generates images | Human-like | single frame | no noise | −14.2 ± 0.5 | −2.48 ± 0.06 | −14.0 ± 0.5 | −2.44 ± 0.05 |
+| generates images | Human-like | single frame | noise 2.14 | −0.12 ± 0.03 | −0.03 ± 0.00 | not tested | not tested |
+| generates images | Human-like | three frames and previous actions | no noise | 0.84 ± 0.04 | 0.95 ± 0.03 | not tested | not tested |
+| generates images | Human-like | three frames and previous actions | noise 2.14 | 1.00 ± 0.01 | 1.00 ± 0.01 | 0.99 ± 0.01 | 1.00 ± 0.00 |
 
 ## Sensors and training data
 
@@ -165,7 +204,7 @@ The paper uses the setting "Patch grid, encoder rate 3e-6, weight 0.2", which st
 
 ## First round of the largest image model on highD
 
-These are the 9 models with 176 million parameters that were trained with the learning rate of the smaller models. Their training was unstable, so the paper reports a second round with a lower rate (Table 13). The first
+These are the 9 models with 176 million parameters that were trained with the learning rate of the smaller models. Their training was unstable, so the paper reports a second round with a lower rate (Table 14). The first
 round covers three of the five groups of highD recordings. The effect is the mean with its 95% interval over the three models, and an effect in italics is not interpreted, since less than 90% of the generated gaps
 can be measured.
 

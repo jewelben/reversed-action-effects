@@ -8,7 +8,7 @@ import pytest
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 TEXT = (RESULTS / "README.md").read_text(encoding="utf-8")
-T95 = {3: 4.302653}  # 95% quantile of Student's t for the interval over three models
+T95 = {3: 4.302653, 5: 2.776445}  # 95% quantile of Student's t for the interval over three or five models
 
 
 def table(heading):
@@ -44,6 +44,26 @@ def marked(gap, one, five, cells):
     """Values in italics are those that miss a limit."""
     read = mean(gap) >= 0.5
     assert [c.startswith("*") for c in cells] == [not (read and mean(one) >= 0.5), not (read and mean(five) >= 0.7)], cells
+
+
+def interval(cell, values):
+    same(cell, mean(values), T95[len(values)] * stdev(values) / len(values) ** 0.5)
+
+
+def test_drivers():
+    rows, models = table("Other drivers"), data("drivers.json")
+    assert len(rows) == 24 and len(models) == 210
+    for model, driver, sees, trained, *cells in rows:
+        for states, two in (("same driver", cells[:2]), ("our expert", cells[2:])):
+            found = [r[5:] for r in models if r[:5] == [model, driver, sees, trained, states]]
+            if not found:
+                assert two == ["not tested"] * 2 and model == "generates images" and states == "our expert"
+                continue
+            assert [r[0] for r in found] == [1, 2, 3, 4, 5]
+            for cell, column in zip(two, (3, 5), strict=True):
+                interval(cell, [r[column] for r in found])
+            if model == "predicts latents":
+                assert mean(r[1] for r in found) >= 0.5 and mean(r[2] for r in found) >= 0.5 and mean(r[4] for r in found) >= 0.7
 
 
 def test_sensors():
@@ -93,4 +113,4 @@ def test_largest_model():
     for sees, trained, _, _, *cells in rows:
         for cell, column in zip(cells, (5, 6), strict=True):
             values = [r[column] for r in models if r[:2] == [sees, trained]]
-            same(cell, mean(values), T95[len(values)] * stdev(values) / len(values) ** 0.5)
+            interval(cell, values)
