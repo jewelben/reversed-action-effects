@@ -1,15 +1,21 @@
 # Reversed Action Effects in Driving World Models
 
-![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](teaser.png)
+[Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool](https://github.com/jewelben/DriveEffect) · [Code](https://github.com/jewelben/reversed-action-effects) · [Data](https://huggingface.co/datasets/jewelben/DriveEffect)
 
-Code of the paper. [Project page](https://jewelben.vercel.app/reversed-action-effects) · [DriveEffect, the tool to test your own world model](https://github.com/jewelben/DriveEffect) · [Data and models](https://huggingface.co/datasets/jewelben/DriveEffect)
+![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](teaser.png)
 
 A world model that is trained on expert drivers can learn the effect of an action with the wrong sign: it predicts that braking harder reduces the gap to the car ahead.
 The expert brakes when it closes in on the car ahead. A single frame only partly shows this closing speed, so the model attributes its effect to the action.
 Noise on the actions of the expert and visible motion correct the sign together, but neither does so reliably alone.
 
 This repository repeats the results of the paper: our highway simulator, the training and evaluation of both types of world model, planning, the regression on recorded driving, and the
-experiment with noise on recorded drives of highD. **To test your own world model, use [DriveEffect](https://github.com/jewelben/DriveEffect#evaluate-your-own-world-model) instead.**
+experiment with noise on recorded drives of highD.
+
+| To … | use |
+|---|---|
+| test your own world model, or check a dataset before training | [the tool DriveEffect](https://github.com/jewelben/DriveEffect) |
+| repeat the results of the paper | **the code, this repository** |
+| train on our drives, or download our models | [the dataset on Hugging Face](https://huggingface.co/datasets/jewelben/DriveEffect) |
 
 ## Install
 
