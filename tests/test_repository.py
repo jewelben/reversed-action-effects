@@ -1,4 +1,4 @@
-"""Only code belongs in this repository: no data, no images except the figure in the README, no trained models, and nothing from the computers it was written on."""
+"""Only code and the numbers in results/ belong in this repository: no data, no images except the figure in the README, no trained models, and nothing from the computers it was written on."""
 import re
 import subprocess
 from pathlib import Path

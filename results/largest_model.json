@@ -1,0 +1,23 @@
+{
+ "about": "First round of the image model with 176 million parameters on highD. See README.md",
+ "columns": [
+  "model_sees",
+  "trained_on",
+  "group",
+  "r2_driven_actions",
+  "r2_regression",
+  "aer_1_step",
+  "aer_5_steps"
+ ],
+ "rows": [
+  ["single frame", "recorded", 1, 0.270691, 0.252082, -4.89418, -0.949695],
+  ["single frame", "recorded", 2, 0.261224, 0.234424, -5.62318, -1.08038],
+  ["single frame", "recorded", 3, 0.169882, 0.158278, -5.60887, -1.03732],
+  ["three frames and previous actions", "recorded", 1, 0.953217, 0.84235, -7.88721, 0.189885],
+  ["three frames and previous actions", "recorded", 2, 0.975205, 0.821148, -6.1575, 0.207433],
+  ["three frames and previous actions", "recorded", 3, 0.967075, 0.776545, -6.34143, 0.0411664],
+  ["three frames and previous actions", "noise 2.14 in replay", 1, 0.975955, 0.928199, 0.962733, 0.936328],
+  ["three frames and previous actions", "noise 2.14 in replay", 2, 0.988714, 0.92392, 0.923322, 0.921097],
+  ["three frames and previous actions", "noise 2.14 in replay", 3, 0.942448, 0.928518, 0.834064, 0.127008]
+ ]
+}
