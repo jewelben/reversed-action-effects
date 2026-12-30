@@ -4,7 +4,7 @@
     python evaluate.py models/latent-noise-both-*.pt --test data/test-{seed}    # each model with the test states of its seed, then the mean over the seeds
     python evaluate.py hub:latent-noise-both-1 --test hub                       # our published model on the published test states of its seed
 
-1 is correct, 0 means that the action has no effect, and a negative value means that the effect is reversed. The measurement comes from
+1 is correct, 0 means that the action has no effect on average, and a negative value means that the effect is reversed. The measurement comes from
 https://github.com/jewelben/DriveEffect. The result of every model is also written to a .json file next to it, or to models/published/ for a
 published one. Published models are {latent or image}-{expert or noise}-{one, frames or both}-{seed}, with seeds 1 to 5, and 1 to 8 for latent models with one image.
 """

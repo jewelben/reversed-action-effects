@@ -17,7 +17,7 @@ d = json.load(open("results/sensors.json"))
 models = pd.DataFrame(d["rows"], columns=d["columns"])
 ```
 
-**How to read the tables.** The action-effect ratio (AER) is the effect that a model has learned divided by the true effect: 1 is correct, 0 means that the model ignores the action, and a negative value is a
+**How to read the tables.** The action-effect ratio (AER) is the effect that a model has learned divided by the true effect: 1 is correct, 0 means that the model learns no effect on average, and a negative value is a
 reversed effect. The *ceiling* is the AER that the same probe gives on the real future images, so it shows whether the gap can be read well enough. As in the paper, an effect is only interpreted if the mean
 ceiling is at least 0.5 after one step (0.5 s) and 0.7 after five steps (2.5 s), and if the probe explains at least half of the variance of the gap. **Values in italics miss a limit and do not show what the
 model has learned.** Brackets contain the lowest and the highest seed. Noise and bursts are given by their standard deviation in m/s².

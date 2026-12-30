@@ -65,7 +65,7 @@ three frames     0.83 [0.76, 0.91]  correct sign
 3220 moments of 62 drives, steps of 0.5 s
 ```
 
-These are effects divided by the true effect: 1 is correct, 0 means no effect, and below 0 the effect is reversed.
+These are effects divided by the true effect: 1 is correct, 0 means no effect on average, and below 0 the effect is reversed.
 
 ## Table 1, in three ways
 
