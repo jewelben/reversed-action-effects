@@ -19,33 +19,41 @@ experiment with noise on recorded drives of highD.
 
 ## Install
 
-Python 3.10 or newer. This is enough for our published models and drives:
+Python 3.10 or newer, tested on Linux. This is enough for our published models and drives:
 
 ```bash
 git clone https://github.com/jewelben/reversed-action-effects
 cd reversed-action-effects
 pip install .
-hf auth login          # once, after accepting the terms of the dataset on Hugging Face
 ```
+
+On Linux, this downloads 3 GB, since PyTorch comes with the NVIDIA libraries. Without a GPU, install the smaller CPU version of PyTorch before `pip install .`:
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+```
+
+Our published models and drives need a free Hugging Face account. Accept the terms once on the [dataset page](https://huggingface.co/datasets/jewelben/DriveEffect), then log in with `hf auth login`. The first look below and the tests do not need it.
 
 Downloads go to the cache of Hugging Face (`HF_HOME`), and the unpacked training images to `~/.cache/driveeffect` (1.7 GB for each seed and training data, `XDG_CACHE_HOME`). If you already have the files,
 set `DRIVEEFFECT_DATA` to their folder.
 
 | Also needed for | Install |
 |---|---|
-| `simulate.py`, `planning.py` | `pip install ".[simulate]"`, which needs a C compiler. If it stops at the package `noise` with "No such file or directory: 'clang'", use `CC=gcc pip install ".[simulate]"` |
+| `simulate.py`, `planning.py` | `pip install ".[simulate]"`, which needs a C compiler. If it stops on Linux at the package `noise` with "No such file or directory: 'clang'", use `CC=gcc pip install ".[simulate]"` |
 | `highd.py`, `recorded.py` | `pip install ".[recorded]"` |
+| the tests | `pip install ".[simulate,recorded,test]"`, then `pytest` in this folder. They take about 8 minutes on 4 cores |
 
 ## A first look, without a GPU
 
-This needs the simulator (`pip install ".[simulate]"`, see above). Simulate a few drives of the expert, once without and once with noise (one to three minutes each):
+This needs the simulator (`pip install ".[simulate]"`, see above). Simulate a few drives of the expert, once without and once with noise (about ten minutes each on 4 cores, half a minute on 32):
 
 ```bash
 python simulate.py train --data expert --transitions 5000 --out data/small-expert
 python simulate.py train --data noise --transitions 5000 --out data/small-noise
 ```
 
-Then read the gap to the car ahead from the images, and let a regression find the effect of the acceleration on it:
+Then read the gap to the car ahead from the images, and let a regression find the effect of the acceleration on it. Run this in the folder of the repository, since it uses `drives.py`:
 
 ```python
 import numpy as np

@@ -73,7 +73,7 @@ def training_drive(job):
 
 def train(a):
     noise = 0.0 if a.data == "expert" else LEVELS[a.noise]
-    images, parts, total, rows = [], [], 0, 0
+    images, parts, total, rows, report = [], [], 0, 0, 0
     with Pool(a.workers, limit_threads) as pool:
         for i, found in enumerate(pool.imap(training_drive, [(a.seed, i, a.data, noise) for i in range(DRIVES)])):
             if found is None:
@@ -82,8 +82,9 @@ def train(a):
             images.append(new)
             parts.append((before + rows, after + rows, actions, np.full(len(after), i)))
             total, rows = total + len(after), rows + len(new)
-            if i % 100 == 0:
-                print(f"{total} of {a.transitions} transitions", flush=True)
+            if total >= report:  # after the first drive, then after every 5%
+                print(f"{min(total, a.transitions)} of {a.transitions} transitions", flush=True)
+                report = total + a.transitions / 20
             if total >= a.transitions:
                 break
     before, after, actions, drive = (np.concatenate(p)[:a.transitions] for p in zip(*parts))
