@@ -114,3 +114,26 @@ def test_largest_model():
         for cell, column in zip(cells, (5, 6), strict=True):
             values = [r[column] for r in models if r[:2] == [sees, trained]]
             interval(cell, values)
+
+
+def test_planning():
+    rows, found = data("planning.json"), 0
+    below = TEXT.split("\n## Planning")[1]
+    for start, place, goals in (("**Recorded highD drives", "recorded highD", (35,)), ("**Simulator**", "simulator", (35, 48))):
+        lines = [x for x in below.split(start)[1].split("\n\n**")[0].split("\n## ")[0].splitlines() if x.startswith("| ")]
+        for line in lines[1:]:
+            predicts, sees, trained, aer, error, *cells = [c.strip() for c in line.strip("|").split("|")]
+            model, encoder = {"latents": "predicts latents", "images": "generates images"}[predicts], "encoder from expert" in trained
+            trained = trained.replace(", encoder from expert", "")
+            for goal, crashes, gap in zip(goals, cells[::2], cells[1::2]):
+                mine = [r for r in rows if r[:5] == [place, goal, model, sees, trained] and (place != "simulator" or (r[5] == "expert") == encoder)]
+                if crashes == "–":
+                    assert not mine and model == "generates images" and goal == 48
+                    continue
+                assert [r[6] for r in mine] == [1, 2, 3, 4, 5], line
+                same(aer, mean([r[7] for r in mine]))
+                same(error, mean([r[8] for r in mine]))
+                assert crashes == f"{100 * mean([r[9] for r in mine]):.1f}%", line
+                interval(gap, [r[10] for r in mine])
+                found += 5
+    assert found == len(rows) == 465

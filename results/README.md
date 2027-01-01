@@ -1,16 +1,17 @@
 # Results that the paper only summarizes
 
 These are the complete values behind the parts of the appendix that the paper gives in a few sentences. The tables below show means over the models of a
-setting, and the `.json` files contain every single model, or the means where that is stated. The code for these experiments is not part of this repository.
+setting, and the `.json` files contain every single model, or the means where that is stated. The code for these experiments is not part of this repository, except for `planning.py`.
 Their settings are described in the appendix of the paper.
 
 | File | Content | In the paper |
 |---|---|---|
-| [`drivers.json`](drivers.json) | three other drivers in the simulator, 120 models | Appendix D.4 and Table 9, which shows the effect after one step |
-| [`sensors.json`](sensors.json) | 28 settings with other sensors and training data, 84 models | Appendix H and Table 17, which shows 14 of the settings |
+| [`drivers.json`](drivers.json) | three other drivers in the simulator, 120 models | Appendix D.4, which shows the effect after one step |
+| [`sensors.json`](sensors.json) | 28 settings with other sensors and training data, 84 models | Appendix H, which shows 14 of the settings |
 | [`probes.json`](probes.json) | three alternative ways to read the gap, on 48 models | Appendix H |
 | [`encoders.json`](encoders.json) | 35 settings for training a world model end to end on comma2k19 (means) | Appendix F.3 |
 | [`largest_model.json`](largest_model.json) | first round of the largest image model on highD, 9 models | Appendix G.2 |
+| [`planning.json`](planning.json) | planning with 69 settings, 345 models | Appendix E of version 2 (January 2027) |
 
 ```python
 import json, pandas as pd
@@ -204,7 +205,7 @@ The paper uses the setting "Patch grid, encoder rate 3e-6, weight 0.2", which st
 
 ## First round of the largest image model on highD
 
-These are the 9 models with 176 million parameters that were trained with the learning rate of the smaller models. Their training was unstable, so the paper reports a second round with a lower rate (Table 14). The first
+These are the 9 models with 176 million parameters that were trained with the learning rate of the smaller models. Their training was unstable, so the paper reports a second round with a lower rate (Appendix G.2). The first
 round covers three of the five groups of highD recordings. The effect is the mean with its 95% interval over the three models, and an effect in italics is not interpreted, since less than 90% of the generated gaps
 can be measured.
 
@@ -213,3 +214,96 @@ can be measured.
 | single frame | recorded | 96% | 94% | −5.38 ± 1.04 | −1.02 ± 0.17 |
 | three frames and previous actions | recorded | 95% | 89% | −6.80 ± 2.36 | *0.15 ± 0.23* |
 | three frames and previous actions | noise 2.14 in replay | 96% | 71% | 0.91 ± 0.16 | *0.66 ± 1.15* |
+
+## Planning
+
+These results are part of version 2 of the paper (January 2027). A car that closes in on the car ahead has to reach a gap and hold it, using one of the models. 5 models for each setting (seeds 1 to 5), 40 starts for each model. The
+*gap error* is the mean distance from this gap in the last 4 s (highD) or 5 s (simulator), with its 95% interval. The AER and the prediction error (mean absolute error of the predicted gap for the recorded actions) are
+those after five steps, which the planner compares.
+
+- **Half of every batch:** drawn from the drives with noise, although they are only a small part of the data.
+- **Encoder from expert:** the encoder was trained on expert data only, and the noise is only in the training data of the predictor.
+- **Two goals in the simulator:** the training data hardly contain gaps below 20 m, and the models that predict latents are inaccurate for them. For a goal of 35 m, those with an AER closer to 1 therefore crash more often.
+
+With latents, an AER closer to 1 comes with a smaller gap error over the 18 settings of each place that were added for this comparison: the rank correlation between the distance of the AER from 1 and the gap error is
+0.74 on highD and 0.73 in the simulator with a goal of 48 m (both p < 0.001, corrected with Holm's method). The prediction error does not show this (−0.07 and −0.58). A forecast of the
+size of the gap error was not better with the AER than with the prediction error for these models (p = 0.14).
+
+**Recorded highD drives, goal of 35 m.** The car ahead keeps its recorded motion. A generated image in which the gap cannot be measured counts as a gap of 68 m, or of 0 m if the cars were closer than 10 m before.
+
+| Predicts | The model sees | Trained on | AER | Prediction error (m) | Crashes | Gap error (m) |
+|---|---|---|---|---|---|---|
+| latents | single frame | recorded | −1.41 | 4.05 | 15.0% | 22.4 ± 3.0 |
+| latents | single frame | noise 0.43 | −0.47 | 4.04 | 11.5% | 29.6 ± 4.3 |
+| latents | single frame | noise 2.14 | 0.08 | 4.83 | 12.5% | 17.4 ± 3.1 |
+| latents | single frame | bursts 2.14 | 0.15 | 4.29 | 14.5% | 15.4 ± 1.6 |
+| latents | three frames | recorded | −0.25 | 3.19 | 20.0% | 21.9 ± 5.3 |
+| latents | three frames | noise 0.43 | 0.16 | 3.34 | 12.5% | 16.3 ± 3.0 |
+| latents | three frames | noise 2.14 in 10% of the steps | 0.06 | 3.32 | 16.0% | 12.7 ± 2.3 |
+| latents | three frames | noise 2.14 in 5% of the drives | 0.01 | 3.25 | 15.5% | 15.4 ± 3.8 |
+| latents | three frames | noise 2.14 in 5% of the drives, half of every batch | 0.19 | 3.53 | 7.0% | 11.4 ± 1.8 |
+| latents | three frames | noise 2.14 in 10% of the drives | 0.08 | 3.23 | 12.0% | 13.7 ± 1.0 |
+| latents | three frames | noise 2.14 in 10% of the drives, half of every batch | 0.27 | 3.58 | 7.0% | 9.3 ± 2.3 |
+| latents | three frames | noise 2.14 in 25% of the drives | 0.21 | 3.33 | 15.5% | 12.0 ± 3.0 |
+| latents | three frames | noise 2.14 in 50% of the drives | 0.28 | 3.42 | 9.5% | 7.5 ± 1.8 |
+| latents | three frames | noise 2.14 | 0.38 | 3.94 | 1.0% | 4.2 ± 1.0 |
+| latents | three frames and previous actions | recorded | −0.74 | 3.17 | 22.0% | 27.2 ± 3.7 |
+| latents | three frames and previous actions | noise 0.43 | 0.24 | 3.35 | 9.5% | 17.2 ± 5.8 |
+| latents | three frames and previous actions | noise 2.14 in 10% of the steps | 0.10 | 3.33 | 11.0% | 9.2 ± 0.7 |
+| latents | three frames and previous actions | noise 2.14 in 5% of the drives | −0.03 | 3.25 | 13.0% | 12.8 ± 2.3 |
+| latents | three frames and previous actions | noise 2.14 in 5% of the drives, half of every batch | 0.25 | 3.36 | 3.5% | 8.0 ± 2.3 |
+| latents | three frames and previous actions | noise 2.14 in 10% of the drives | 0.15 | 3.24 | 12.5% | 10.6 ± 1.4 |
+| latents | three frames and previous actions | noise 2.14 in 10% of the drives, half of every batch | 0.40 | 3.36 | 2.0% | 5.4 ± 1.7 |
+| latents | three frames and previous actions | noise 2.14 in 25% of the drives | 0.32 | 3.31 | 8.0% | 6.8 ± 1.3 |
+| latents | three frames and previous actions | noise 2.14 in 50% of the drives | 0.55 | 3.38 | 1.0% | 4.0 ± 0.7 |
+| latents | three frames and previous actions | noise 2.14 | 0.78 | 3.71 | 0.5% | 3.8 ± 0.9 |
+| images | single frame | recorded | −1.08 | 2.70 | 9.5% | 27.6 ± 3.4 |
+| images | single frame | noise 2.14 | 0.08 | 3.57 | 10.5% | 14.4 ± 1.9 |
+| images | three frames | recorded | 0.77 | 0.75 | 6.0% | 4.2 ± 1.5 |
+| images | three frames | noise 2.14 | 0.79 | 1.06 | 0.0% | 1.8 ± 0.3 |
+| images | three frames and previous actions | recorded | 0.00 | 0.70 | 13.5% | 11.5 ± 3.7 |
+| images | three frames and previous actions | noise 0.43 | 0.81 | 0.75 | 0.0% | 2.3 ± 0.8 |
+| images | three frames and previous actions | noise 0.86 | 0.91 | 0.75 | 0.0% | 1.8 ± 0.2 |
+| images | three frames and previous actions | noise 2.14 in 5% of the drives | 0.74 | 0.71 | 1.0% | 1.8 ± 0.5 |
+| images | three frames and previous actions | noise 2.14 in 10% of the drives | 0.75 | 0.73 | 0.0% | 1.7 ± 0.2 |
+| images | three frames and previous actions | noise 2.14 in 25% of the drives | 0.79 | 0.74 | 0.0% | 1.7 ± 0.3 |
+| images | three frames and previous actions | noise 2.14 in 50% of the drives | 0.84 | 0.74 | 0.0% | 1.5 ± 0.4 |
+| images | three frames and previous actions | noise 2.14 | 0.96 | 0.79 | 0.0% | 1.5 ± 0.3 |
+
+**Simulator**
+
+| Predicts | The model sees | Trained on | AER | Prediction error (m) | Crashes, 35 m | Gap error (m), 35 m | Crashes, 48 m | Gap error (m), 48 m |
+|---|---|---|---|---|---|---|---|---|
+| latents | single frame | expert | −2.55 | 2.50 | 2.0% | 51.4 ± 2.3 | 29.5% | 24.0 ± 1.8 |
+| latents | single frame | noise 2.14 | −0.03 | 3.33 | 4.0% | 45.6 ± 9.7 | 26.5% | 37.7 ± 7.0 |
+| latents | single frame | bursts 2.14 | 0.11 | 3.41 | 64.5% | 28.5 ± 4.2 | 17.5% | 21.3 ± 4.8 |
+| latents | three frames | noise 0.43, encoder from expert | −0.13 | 2.34 | 6.0% | 43.4 ± 4.1 | 28.0% | 36.9 ± 5.5 |
+| latents | three frames | noise 0.86, encoder from expert | 0.10 | 2.55 | 31.5% | 20.9 ± 2.9 | 25.5% | 19.7 ± 6.6 |
+| latents | three frames | noise 2.14 in 5% of the drives, encoder from expert | −0.99 | 2.18 | 5.5% | 28.0 ± 5.1 | 25.0% | 24.8 ± 5.5 |
+| latents | three frames | noise 2.14 in 5% of the drives, half of every batch, encoder from expert | −0.49 | 2.27 | 8.5% | 21.7 ± 3.7 | 24.5% | 21.8 ± 2.9 |
+| latents | three frames | noise 2.14 in 10% of the drives, encoder from expert | −0.66 | 2.23 | 9.5% | 24.7 ± 3.1 | 24.0% | 24.3 ± 4.3 |
+| latents | three frames | noise 2.14 in 10% of the drives, half of every batch, encoder from expert | −0.16 | 2.28 | 22.0% | 20.0 ± 2.5 | 19.0% | 19.7 ± 6.1 |
+| latents | three frames | noise 2.14 in 25% of the drives, encoder from expert | −0.20 | 2.27 | 28.0% | 20.9 ± 5.3 | 18.5% | 19.5 ± 6.0 |
+| latents | three frames | noise 2.14 in 50% of the drives, encoder from expert | 0.04 | 2.40 | 48.0% | 20.5 ± 4.6 | 16.0% | 16.4 ± 4.9 |
+| latents | three frames | noise 2.14, encoder from expert | 0.26 | 3.11 | 54.5% | 21.0 ± 2.7 | 2.0% | 7.0 ± 1.5 |
+| latents | three frames and previous actions | expert | −2.49 | 2.15 | 2.5% | 54.4 ± 4.8 | 31.0% | 26.4 ± 4.6 |
+| latents | three frames and previous actions | noise 0.43, encoder from expert | −0.07 | 2.35 | 5.0% | 51.7 ± 1.3 | 30.5% | 41.5 ± 3.2 |
+| latents | three frames and previous actions | noise 0.86, encoder from expert | 0.49 | 2.62 | 39.5% | 20.2 ± 2.8 | 8.5% | 11.3 ± 5.3 |
+| latents | three frames and previous actions | noise 2.14 in 5% of the drives, encoder from expert | −1.11 | 2.21 | 7.5% | 28.4 ± 6.5 | 21.5% | 24.6 ± 6.4 |
+| latents | three frames and previous actions | noise 2.14 in 5% of the drives, half of every batch, encoder from expert | −0.48 | 2.24 | 18.0% | 18.7 ± 4.3 | 16.0% | 16.7 ± 4.0 |
+| latents | three frames and previous actions | noise 2.14 in 10% of the drives, encoder from expert | −0.66 | 2.26 | 24.0% | 20.6 ± 3.5 | 18.0% | 20.4 ± 5.0 |
+| latents | three frames and previous actions | noise 2.14 in 10% of the drives, half of every batch, encoder from expert | −0.02 | 2.28 | 41.0% | 19.1 ± 2.8 | 6.5% | 9.4 ± 3.4 |
+| latents | three frames and previous actions | noise 2.14 in 25% of the drives, encoder from expert | −0.05 | 2.32 | 54.5% | 20.7 ± 1.3 | 9.0% | 10.5 ± 4.1 |
+| latents | three frames and previous actions | noise 2.14 in 50% of the drives, encoder from expert | 0.39 | 2.43 | 53.0% | 20.1 ± 2.4 | 2.0% | 6.5 ± 1.5 |
+| latents | three frames and previous actions | noise 2.14 | 0.62 | 3.21 | 47.0% | 19.3 ± 2.8 | 1.5% | 6.5 ± 0.6 |
+| latents | three frames and previous actions | noise 2.14, encoder from expert | 0.80 | 3.32 | 42.5% | 17.5 ± 1.7 | 0.0% | 5.6 ± 1.4 |
+| latents | three frames and previous actions | bursts 2.14 | −0.27 | 2.73 | 5.5% | 43.6 ± 10.0 | 28.0% | 34.4 ± 6.9 |
+| images | single frame | expert | −2.99 | 0.76 | 2.0% | 43.0 ± 2.0 | – | – |
+| images | single frame | noise 2.14 | −0.02 | 1.80 | 4.0% | 40.0 ± 2.3 | – | – |
+| images | single frame | bursts 2.14 | 0.16 | 1.74 | 26.0% | 23.1 ± 1.0 | – | – |
+| images | three frames | expert | 0.68 | 0.47 | 3.0% | 2.1 ± 1.2 | – | – |
+| images | three frames | noise 2.14 | 0.78 | 0.89 | 0.0% | 1.6 ± 0.3 | – | – |
+| images | three frames | bursts 2.14 | 0.72 | 0.45 | 0.0% | 1.2 ± 0.3 | – | – |
+| images | three frames and previous actions | expert | 0.83 | 0.45 | 2.5% | 1.8 ± 1.4 | – | – |
+| images | three frames and previous actions | noise 2.14 | 1.01 | 0.50 | 0.0% | 1.2 ± 0.3 | – | – |
+| images | three frames and previous actions | bursts 2.14 | 1.00 | 0.47 | 1.0% | 1.8 ± 0.9 | – | – |

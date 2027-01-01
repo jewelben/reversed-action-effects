@@ -158,18 +158,19 @@ The drives, images and test states are the same as in the paper.
 |---|---|
 | Table 1 | `simulate.py`, `train_latents.py`, `train_images.py`, `evaluate.py`, see above |
 | Noise levels, Fig. 2 | `simulate.py train --data noise --noise 0.11`, `0.43`, `0.86` or `2.14` (m/s²), or `--data burst` |
-| Planning, Sec. 7 | `planning.py`, with our published models and 40 starts for each of 5 seeds, 10 minutes with 56 processes. The models trained with bursts are not published |
+| Planning, Sec. 7 | `planning.py`, with our published models that predict latents and 40 starts for each of 5 seeds, 10 minutes with 56 processes. `--goal 48` uses a goal at which short gaps are rare. `--models hub:image-noise-both-{seed}` uses the models that generate images, 13 minutes for each seed on our GPU. The models trained with bursts are not published |
+| Planning with all 345 models, also on recorded highD drives | [results](results/README.md#planning): AER, prediction error, crashes and gap error of every model, part of version 2 of the paper (January 2027). The code for highD is not included |
 | Regression on recorded driving, Fig. 3 | `recorded.py` for highD, NGSIM, nuScenes, Argoverse 2 and MAN TruckScenes, less than two minutes each |
 | World models on highD, Table 2 | `highd.py` instead of `simulate.py`, with `--noise 0` or `2.14`. All models that predict latents use the encoder trained without noise |
-| Other drivers, Table 9 and Appendix D.4 | [results](results/README.md): every model, also after five steps and on the test states of our expert. The code is not included |
-| Other sensors and training data, Table 17 and Appendix H | [results](results/README.md): the numbers of all 28 settings, and of three further comparisons that the paper only summarizes. Their code is not included |
+| Other drivers, Appendix D.4 | [results](results/README.md): every model, also after five steps and on the test states of our expert. The code is not included |
+| Other sensors and training data, Appendix H | [results](results/README.md): the numbers of all 28 settings, and of three further comparisons that the paper only summarizes. Their code is not included |
 
 Every program explains its options with `--help`, and `planning.py` and `recorded.py` print the values of the paper next to their own. No recorded driving is included. highD has to be
 [requested](https://levelxdata.com/highd-dataset), and must be kept to yourself together with everything made from it.
 The evaluation only interprets an effect if the gap can be read accurately enough. In the paper, this limit applies to the mean over the seeds, and a single model can be slightly below it.
 
 **No code in this repository for:** the regression on comma2k19, TruckDrive, ROADWork4D and nuPlan, world models on NGSIM and on camera images, CARLA, other drivers, sensors and step lengths, larger models,
-noise in only a part of the drives, and random driving. The paper describes their settings in the appendix.
+noise in only a part of the drives, random driving, and planning on recorded drives. The paper describes their settings in the appendix.
 
 ## Citation
 
