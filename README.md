@@ -1,6 +1,6 @@
 # Reversed Action Effects in Driving World Models
 
-[Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool](https://github.com/jewelben/DriveEffect) · [Code](https://github.com/jewelben/reversed-action-effects) · [Data](https://huggingface.co/datasets/jewelben/DriveEffect)
+[Paper](https://arxiv.org/abs/2612.50937) · [Project page](https://jewelben.vercel.app/reversed-action-effects) · [Tool](https://github.com/jewelben/DriveEffect) · [Code](https://github.com/jewelben/reversed-action-effects) · [Data](https://huggingface.co/datasets/jewelben/DriveEffect)
 
 ![Problem: a world model trained on an expert driver imagines that braking harder reduces the gap to the car ahead. Cause: the expert brakes when it closes in fast, which a single frame only partly shows. Fix: strong noise on the actions and visible motion together correct the sign](teaser.png)
 
@@ -174,10 +174,14 @@ noise in only a part of the drives, and random driving. The paper describes thei
 ## Citation
 
 ```bibtex
-@misc{benny2027driveeffect,
+@misc{benny2026driveeffect,
   author = {Benny, Jewel},
   title  = {Reversed Action Effects in Driving World Models},
-  year   = {2027}
+  year   = {2026},
+  eprint = {2612.50937},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LG},
+  url    = {https://arxiv.org/abs/2612.50937}
 }
 ```
 
