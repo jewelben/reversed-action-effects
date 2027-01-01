@@ -14,7 +14,7 @@ dependencies = [
     "torch>=2.6",
     "safetensors",
     "threadpoolctl",
-    "driveeffect[images] @ git+https://github.com/jewelben/DriveEffect@v0.3.0",
+    "driveeffect[images]==0.3.1",
 ]
 
 [project.urls]
