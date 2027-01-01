@@ -14,7 +14,7 @@ def test_only_code():
         if file == FIGURE:
             continue
         assert file.suffix in allowed or file.name in ("LICENSE", "LICENSE-le-wm", ".gitignore"), file
-        assert file.stat().st_size < 40_000, file
+        assert file.stat().st_size < (80_000 if file.parent.name == "results" else 40_000), file  # one row for each model in the results
 
 
 def test_no_local_paths_or_keys():
